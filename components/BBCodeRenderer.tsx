@@ -492,8 +492,9 @@ function renderNode(node: BbNode, key: number): React.ReactNode {
       );
     }
     case "anchor": {
+      // phpBB anchors are link targets only; the label must not show.
       const anchor = slugify(node.value || plainText(node.children));
-      return <span key={key} id={anchor}>{kids}</span>;
+      return <span key={key} id={anchor} />;
     }
     case "code":
       return (
