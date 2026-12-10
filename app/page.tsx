@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import BBCodeToolbar from "@/components/BBCodeToolbar";
 import FindReplace from "@/components/FindReplace";
 import ImageLinkConverter from "@/components/ImageLinkConverter";
+import BBCodePreview from "@/components/BBCodePreview";
 import { useToasts } from "@/components/Toast";
 import { useModal } from "@/components/Modal";
 import { tagCategories, type BBCodeTag } from "@/lib/bbcode";
@@ -13,6 +14,7 @@ import {
   loadConversions,
   saveConversions,
   clearAllData,
+  savePreviewText,
   type SavedConversion,
 } from "@/lib/storage";
 
@@ -22,6 +24,7 @@ export default function Home() {
   const [text, setText] = useState("");
   const [showFindReplace, setShowFindReplace] = useState(false);
   const [showImgurConverter, setShowImgurConverter] = useState(false);
+  const [showPreview, setShowPreview] = useState(true);
   const [wordCount, setWordCount] = useState(0);
   const [charCount, setCharCount] = useState(0);
   const [lineCount, setLineCount] = useState(0);
@@ -71,6 +74,17 @@ export default function Home() {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
       if (indicatorTimerRef.current) clearTimeout(indicatorTimerRef.current);
     };
+  }, [text]);
+
+  // Keep the popped-out preview tab in sync (storage event fires there)
+  useEffect(() => {
+    const timer = setTimeout(() => savePreviewText(text), 250);
+    return () => clearTimeout(timer);
+  }, [text]);
+
+  // Runs before the new tab opens, so it reads the newest text from storage.
+  const saveForPreviewTab = useCallback(() => {
+    savePreviewText(text);
   }, [text]);
 
   // Update stats
@@ -327,6 +341,22 @@ export default function Home() {
           {/* Right: Actions */}
           <div className="flex items-center gap-1">
             <button
+              onClick={() => setShowPreview((prev) => !prev)}
+              className={`relative flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-all duration-200 ${
+                showPreview
+                  ? "border-cyan-500/25 bg-cyan-500/10 text-cyan-300 shadow-lg shadow-cyan-500/5"
+                  : "border-white/[0.04] bg-zinc-800/30 text-zinc-400 hover:border-white/[0.08] hover:bg-zinc-800/50 hover:text-zinc-200"
+              }`}
+              title="Toggle live preview"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span className="hidden sm:inline">Preview</span>
+            </button>
+
+            <button
               onClick={() => setShowFindReplace((prev) => !prev)}
               className={`relative flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-all duration-200 ${
                 showFindReplace
@@ -462,9 +492,9 @@ export default function Home() {
         />
       </div>
 
-      {/* Editor Area */}
-      <div className="flex-1 flex relative min-h-0">
-        <div className="flex-1 flex flex-col">
+      {/* Editor Area + live preview */}
+      <div className="flex-1 flex flex-col lg:flex-row relative min-h-0">
+        <div className="flex-1 flex flex-col min-h-0 min-w-0">
           <textarea
             ref={textareaRef}
             value={text}
@@ -487,6 +517,16 @@ export default function Home() {
             autoCapitalize="off"
           />
         </div>
+
+        {showPreview && (
+          <div className="shrink-0 min-h-0 h-[45%] lg:h-auto lg:w-[44%] xl:w-[42%] lg:max-w-[640px] border-t lg:border-t-0 lg:border-l border-white/[0.04]">
+            <BBCodePreview
+              text={text}
+              onPopOut={saveForPreviewTab}
+              onClose={() => setShowPreview(false)}
+            />
+          </div>
+        )}
       </div>
 
       {/* Status Bar */}

@@ -9,7 +9,11 @@ const STORAGE_KEYS = {
   CONVERSIONS: "bbcode-conversions",
   SAVED_AT: "bbcode-saved-at",
   IMAGE_HOST: "bbcode-image-host",
+  PREVIEW_TEXT: "bbcode-preview-text",
 } as const;
+
+/** Key the popped-out preview tab listens to */
+export const PREVIEW_STORAGE_KEY = STORAGE_KEYS.PREVIEW_TEXT;
 
 /** Which image host uploads go to (the other host is the automatic fallback) */
 export type ImageHost = "imgbb" | "imagekit";
@@ -39,6 +43,25 @@ export function saveEditorText(text: string): void {
 export function loadEditorText(): string {
   try {
     return localStorage.getItem(STORAGE_KEYS.EDITOR_TEXT) || "";
+  } catch {
+    return "";
+  }
+}
+
+// ─── Live preview text ──────────────────────────────────────────────────────
+
+/** Mirror of the editor text for the preview tab (same origin, so live sync). */
+export function savePreviewText(text: string): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.PREVIEW_TEXT, text);
+  } catch {
+    // Silently fail
+  }
+}
+
+export function loadPreviewText(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.PREVIEW_TEXT) ?? loadEditorText();
   } catch {
     return "";
   }
